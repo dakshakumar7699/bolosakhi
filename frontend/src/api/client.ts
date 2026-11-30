@@ -2,7 +2,9 @@ import type {
   ChatMessage, ChatResponse, Health, Lang, Language, PrescriptionResult, Reminder, ReportResult, Topic,
 } from "./types";
 
-const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
+// Empty = same origin (Docker/nginx, Vite dev proxy). For a separately hosted API
+// (e.g. Vercel frontend + Render backend) set VITE_API_BASE=https://your-api.onrender.com at build time.
+const BASE = ((import.meta.env.VITE_API_BASE as string | undefined) ?? "").trim().replace(/\/+$/, "");
 
 export class ApiError extends Error {
   constructor(message: string, public status: number) {

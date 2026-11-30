@@ -120,6 +120,53 @@ def test_reminders_crud(client):
     assert client.delete(f"/api/reminders/{rid}", params={"session_id": SID}).status_code == 204
 
 
+def test_rate_limit_returns_429(client, monkeypatch):
+    from app.services import rate_limit
+
+    monkeypatch.setattr(rate_limit, "limiter", rate_limit.RateLimiter(2, 60))
+    body = {"session_id": "rate-limit-test-1", "message": "hello", "language": "en"}
+    assert client.post("/api/chat", json=body).status_code == 200
+    assert client.post("/api/chat", json=body).status_code == 200
+    r = client.post("/api/chat", json=body)
+    assert r.status_code == 429 and "Retry-After" in r.headers
+
+
+def test_oversized_upload_rejected_early(client):
+    big = b"%PDF-" + b"0" * (11 * 1024 * 1024)
+    r = client.post("/api/report/upload", data={"language": "en"},
+                    files={"file": ("big.pdf", big, "application/pdf")})
+    assert r.status_code == 413
+
+
+def test_spoofed_content_type_rejected(client):
+    r = client.post("/api/prescription/explain", data={"language": "en"},
+                    files={"file": ("rx.png", b"not really a png", "image/png")})
+    assert r.status_code == 415
+
+
+def test_cors_preflight_default_allows_any_origin(client):
+    # Default CORS_ORIGINS="*" for local use; production narrows it via env (checked separately).
+    r = client.options("/api/chat", headers={"Origin": "https://example.org", "Access-Control-Request-Method": "POST"})
+    assert r.status_code == 200 and r.headers["access-control-allow-origin"] == "*"
+
+
+def test_live_image_is_downscaled_under_api_limit():
+    import base64
+    import io
+
+    from PIL import Image
+
+    from app.services.ai.anthropic_provider import _MAX_IMAGE_B64, _fit_image
+
+    noisy = Image.frombytes("RGB", (4000, 3000), os.urandom(4000 * 3000 * 3))
+    buf = io.BytesIO()
+    noisy.save(buf, format="PNG")
+    b64 = base64.b64encode(buf.getvalue()).decode()
+    assert len(b64) > _MAX_IMAGE_B64
+    media, out = _fit_image("image/png", b64)
+    assert media == "image/jpeg" and len(out) <= _MAX_IMAGE_B64
+
+
 def test_education_and_navigation(client):
     topics = client.get("/api/education", params={"language": "hi"}).json()
     assert len(topics) >= 5 and topics[0]["title"] == "बुखार"

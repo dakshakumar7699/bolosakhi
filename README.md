@@ -94,6 +94,8 @@ A **deterministic safety layer** runs *before* any AI provider, so it works even
 ```
 .
 ├── docker-compose.yml          # frontend (nginx, :8080) + backend (FastAPI, :8000 internal)
+├── render.yaml                 # Render Blueprint for the backend (Docker runtime)
+├── DEPLOYMENT.md               # Render + Vercel deployment guide
 ├── .env.example                # placeholder configuration (no secrets)
 ├── backend/
 │   ├── Dockerfile              # python:3.12-slim + tesseract (eng, kan, hin)
@@ -109,12 +111,14 @@ A **deterministic safety layer** runs *before* any AI provider, so it works even
 │   │       ├── knowledge.py    # medicines, abbreviations, lab parameters (kn/en/hi)
 │   │       ├── education_data.py
 │   │       ├── prescription_analyzer.py
+│   │       ├── rate_limit.py   # per-IP limit for AI-backed endpoints
 │   │       ├── report_parser.py
 │   │       └── text_extraction.py
 │   └── tests/test_api.py       # pytest suite (demo mode)
 └── frontend/
     ├── Dockerfile              # node build → nginx
     ├── nginx.conf              # SPA + /api proxy
+    ├── vercel.json             # Vercel build, SPA rewrite, security headers
     ├── public/logo.svg
     └── src/
         ├── App.tsx             # dashboard composition + voice/chat orchestration
@@ -175,8 +179,15 @@ OCR of photos needs the `tesseract` binary on your PATH locally. The Docker imag
 | `ANTHROPIC_MODEL` | `claude-opus-5-5` | Claude model ID |
 | `APP_PORT` | `8080` | Host port for the web app |
 | `CORS_ORIGINS` | `*` | Allowed origins for direct API access |
+| `CORS_ORIGIN_REGEX` | *(empty)* | Optional regex for extra origins (e.g. Vercel previews) |
 | `MAX_UPLOAD_MB` | `10` | Maximum upload size |
+| `RATE_LIMIT_PER_MINUTE` | `60` | Per-IP limit on chat / prescription / report endpoints (`0` disables) |
 | `DATABASE_PATH` | `/app/data/bolosakhi.db` | SQLite file (kept in a Docker volume) |
+| `VITE_API_BASE` | *(empty)* | Frontend build-time API URL, only when the API is on another domain |
+
+## Deployment
+
+To deploy publicly (backend on Render with Docker, frontend on Vercel), see **[DEPLOYMENT.md](DEPLOYMENT.md)**. It covers step-by-step setup, every environment variable, SQLite persistence, and the production protections (upload limits, rate limiting, CORS, security headers).
 
 ## Browser notes
 

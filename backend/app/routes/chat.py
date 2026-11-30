@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 
 from ..database import get_conn
 from ..models.schemas import ChatMessageOut, ChatRequest, ChatResponse
 from ..services.ai import get_provider
 from ..services.ai import safety
+from ..services.rate_limit import rate_limited
 from .errors import ai_errors
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
@@ -18,7 +19,7 @@ def _row_to_out(row) -> ChatMessageOut:
     )
 
 
-@router.post("", response_model=ChatResponse)
+@router.post("", response_model=ChatResponse, dependencies=[Depends(rate_limited)])
 def send_message(req: ChatRequest) -> ChatResponse:
     provider = get_provider()
     emergency = safety.is_emergency(req.message)

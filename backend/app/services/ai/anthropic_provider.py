@@ -22,6 +22,31 @@ REFUSAL_TEXT = {
 }
 
 
+_MAX_IMAGE_B64 = 5 * 1024 * 1024  # the API's per-image limit
+_MAX_EDGE = 1568  # larger images are downscaled by the API anyway
+
+
+def _fit_image(media_type: str, data_b64: str) -> tuple[str, str]:
+    """Phone photos often exceed the 5 MB image limit: shrink them to a JPEG
+    that fits, keeping enough resolution to read a prescription."""
+    if len(data_b64) <= _MAX_IMAGE_B64:
+        return media_type, data_b64
+    import base64
+    import io
+
+    from PIL import Image, ImageOps
+
+    img = ImageOps.exif_transpose(Image.open(io.BytesIO(base64.b64decode(data_b64)))).convert("RGB")
+    img.thumbnail((_MAX_EDGE, _MAX_EDGE))
+    for quality in (85, 70, 55):
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=quality)
+        out = base64.b64encode(buf.getvalue()).decode()
+        if len(out) <= _MAX_IMAGE_B64:
+            return "image/jpeg", out
+    return "image/jpeg", out
+
+
 class AnthropicProvider(AIProvider):
     name = "anthropic"
 
@@ -98,7 +123,8 @@ class AnthropicProvider(AIProvider):
     ) -> str:
         content: list[dict] = []
         if attachment and attachment.media_type in _IMAGE_TYPES:
-            content.append({"type": "image", "source": {"type": "base64", "media_type": attachment.media_type, "data": attachment.data_b64}})
+            media_type, data_b64 = _fit_image(attachment.media_type, attachment.data_b64)
+            content.append({"type": "image", "source": {"type": "base64", "media_type": media_type, "data": data_b64}})
         elif attachment and attachment.media_type == "application/pdf":
             content.append({"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data": attachment.data_b64}})
         note = extracted_text.strip() or "(no machine-extracted text available)"

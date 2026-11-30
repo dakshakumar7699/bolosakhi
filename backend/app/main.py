@@ -39,9 +39,25 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origin_regex=settings.cors_origin_regex,
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type"],
 )
+
+# Reject oversized bodies up front (before multipart parsing spools them to disk).
+# 1 MB headroom covers multipart boundaries and the form fields next to the file.
+MAX_BODY_BYTES = (settings.max_upload_mb + 1) * 1024 * 1024
+
+
+@app.middleware("http")
+async def limit_body_size(request: Request, call_next):
+    length = request.headers.get("content-length")
+    if length and length.isdigit() and int(length) > MAX_BODY_BYTES:
+        return JSONResponse(
+            status_code=413,
+            content={"detail": f"Request is too large. Maximum upload size is {settings.max_upload_mb} MB."},
+        )
+    return await call_next(request)
 
 
 @app.exception_handler(RequestValidationError)

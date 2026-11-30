@@ -1,0 +1,37 @@
+# Render Blueprint for the BoloSakhi API (backend only; the frontend goes on Vercel).
+# Render dashboard -> New -> Blueprint -> pick this repository.
+# Docker runtime is required: Tesseract OCR is a system package (apt), which
+# Render's native Python runtime cannot install.
+services:
+  - type: web
+    name: bolosakhi-api
+    runtime: docker
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    region: singapore            # closest Render region to India
+    plan: free                   # see "Persistence" in DEPLOYMENT.md before choosing
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: AI_PROVIDER
+        value: demo              # change to "anthropic" to enable live AI
+      - key: ANTHROPIC_API_KEY
+        sync: false              # entered in the dashboard; never committed
+      - key: ANTHROPIC_MODEL
+        value: claude-opus-5-5
+      - key: CORS_ORIGINS
+        sync: false              # your Vercel URL, e.g. https://bolosakhi.vercel.app
+      - key: CORS_ORIGIN_REGEX
+        sync: false              # optional, for Vercel preview deployments
+      - key: MAX_UPLOAD_MB
+        value: "10"
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "60"
+      - key: DATABASE_PATH
+        value: /app/data/bolosakhi.db
+    # Persistent chat history and reminders need a paid instance with a disk.
+    # Uncomment on a paid plan (see DEPLOYMENT.md, "Persistence"):
+    # disk:
+    #   name: bolosakhi-data
+    #   mountPath: /app/data
+    #   sizeGB: 1

@@ -7,7 +7,9 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-opus-5-5}
       CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      CORS_ORIGIN_REGEX: ${CORS_ORIGIN_REGEX:-}
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-60}
       DATABASE_PATH: /app/data/bolosakhi.db
     volumes:
       - bolosakhi-data:/app/data

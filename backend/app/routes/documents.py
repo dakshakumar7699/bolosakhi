@@ -4,7 +4,7 @@ from __future__ import annotations
 import base64
 from typing import Optional
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
 from ..config import settings
 from ..models.schemas import PrescriptionResponse, ReportResponse, ReportTextRequest
@@ -12,6 +12,7 @@ from ..services import report_parser
 from ..services.ai import get_provider
 from ..services.ai.base import Attachment
 from ..services.prescription_analyzer import analyze_prescription
+from ..services.rate_limit import rate_limited
 from ..services.text_extraction import ALLOWED_TYPES, extract_text
 from .errors import ai_errors
 
@@ -24,12 +25,36 @@ async def _read_upload(file: UploadFile) -> bytes:
     ctype = (file.content_type or "").lower()
     if ctype not in ALLOWED_TYPES:
         raise HTTPException(415, f"Unsupported file type '{ctype}'. Upload a JPG, PNG, WEBP image, a PDF or a .txt file.")
-    data = await file.read()
+    limit = settings.max_upload_mb * 1024 * 1024
+    too_large = HTTPException(413, f"File is too large. Maximum size is {settings.max_upload_mb} MB.")
+    if file.size is not None and file.size > limit:
+        raise too_large
+    # Read in bounded chunks so a request without Content-Length can't exhaust memory.
+    chunks, total = [], 0
+    while chunk := await file.read(1024 * 1024):
+        total += len(chunk)
+        if total > limit:
+            raise too_large
+        chunks.append(chunk)
+    data = b"".join(chunks)
     if not data:
         raise HTTPException(400, "The uploaded file is empty.")
-    if len(data) > settings.max_upload_mb * 1024 * 1024:
-        raise HTTPException(413, f"File is too large. Maximum size is {settings.max_upload_mb} MB.")
+    if not _magic_matches(ctype, data):
+        raise HTTPException(415, "The file's contents don't match its type. Please upload a real image or PDF.")
     return data
+
+
+def _magic_matches(ctype: str, data: bytes) -> bool:
+    """Checks the file signature, since the browser-supplied content type can't be trusted."""
+    if ctype == "application/pdf":
+        return data[:5] == b"%PDF-"
+    if ctype == "image/jpeg":
+        return data[:3] == b"\xff\xd8\xff"
+    if ctype == "image/png":
+        return data[:8] == b"\x89PNG\r\n\x1a\n"
+    if ctype == "image/webp":
+        return data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+    return True  # text/plain
 
 
 def _check_lang(language: str) -> str:
@@ -38,7 +63,7 @@ def _check_lang(language: str) -> str:
     return language
 
 
-@router.post("/prescription/explain", response_model=PrescriptionResponse)
+@router.post("/prescription/explain", response_model=PrescriptionResponse, dependencies=[Depends(rate_limited)])
 async def explain_prescription(
     language: str = Form("kn"),
     text: Optional[str] = Form(None),
@@ -96,7 +121,7 @@ def _build_report(params: list[dict], unparsed: list[str], language: str, extrac
     )
 
 
-@router.post("/report/explain", response_model=ReportResponse)
+@router.post("/report/explain", response_model=ReportResponse, dependencies=[Depends(rate_limited)])
 def explain_report(req: ReportTextRequest) -> ReportResponse:
     params = [p.model_dump() for p in req.parameters]
     unparsed: list[str] = []
@@ -110,7 +135,7 @@ def explain_report(req: ReportTextRequest) -> ReportResponse:
     return _build_report(params, unparsed, req.language)
 
 
-@router.post("/report/upload", response_model=ReportResponse)
+@router.post("/report/upload", response_model=ReportResponse, dependencies=[Depends(rate_limited)])
 async def upload_report(language: str = Form("kn"), file: UploadFile = File(...)) -> ReportResponse:
     language = _check_lang(language)
     data = await _read_upload(file)

@@ -20,7 +20,12 @@ class Settings:
     cors_origins: list[str] = field(
         default_factory=lambda: [o.strip() for o in _env("CORS_ORIGINS", "*").split(",") if o.strip()]
     )
+    # Optional regex for extra allowed origins, e.g. Vercel preview URLs:
+    # ^https://bolosakhi(-[a-z0-9-]+)?\.vercel\.app$
+    cors_origin_regex: str | None = field(default_factory=lambda: _env("CORS_ORIGIN_REGEX") or None)
     max_upload_mb: int = field(default_factory=lambda: int(_env("MAX_UPLOAD_MB", "10") or 10))
+    # Per-client-IP limit for AI-backed endpoints (chat, prescription, report). 0 disables.
+    rate_limit_per_minute: int = field(default_factory=lambda: int(_env("RATE_LIMIT_PER_MINUTE", "60") or 0))
 
 
 settings = Settings()
