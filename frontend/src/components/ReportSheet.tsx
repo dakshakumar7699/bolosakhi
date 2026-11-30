@@ -68,7 +68,7 @@ export function ReportSheet({
             <label className="block">
               <span className="mb-1 flex items-center justify-between text-sm font-medium text-slate-600">
                 {t.reportPaste}
-                <button type="button" className="text-teal-700 underline" onClick={() => setText(SAMPLE)}>Sample</button>
+                <button type="button" className="text-teal-700 underline" onClick={() => setText(SAMPLE)}>{t.sample}</button>
               </span>
               <textarea className="input min-h-[120px] font-mono text-sm" value={text} maxLength={20000} onChange={(e) => setText(e.target.value)} />
             </label>

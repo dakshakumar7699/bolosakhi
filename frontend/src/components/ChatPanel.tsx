@@ -18,10 +18,13 @@ export function ChatPanel({
   voiceSupported: boolean;
 }) {
   const [draft, setDraft] = useState("");
-  const endRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
+  // Scroll only the message list, never the page: scrollIntoView moved the whole
+  // window on load, hiding the header and the mic button.
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const el = listRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [messages.length, sending]);
 
   const submit = (e?: FormEvent) => {
@@ -47,7 +50,7 @@ export function ChatPanel({
         </button>
       </div>
 
-      <div className="max-h-[440px] min-h-[160px] space-y-4 overflow-y-auto bg-gradient-to-b from-white to-teal-50/40 px-4 py-5" aria-live="polite">
+      <div ref={listRef} className="max-h-[440px] min-h-[160px] space-y-4 overflow-y-auto bg-gradient-to-b from-white to-teal-50/40 px-4 py-5" aria-live="polite">
         {!messages.length && !sending && (
           <div>
             <p className="mb-3 text-slate-500">{t.emptyChat}</p>
@@ -88,7 +91,6 @@ export function ChatPanel({
         )}
         {sending && <Spinner label={t.thinking} />}
         {error && <ErrorBox message={`${t.errorPrefix} ${error}`} />}
-        <div ref={endRef} />
       </div>
 
       <form onSubmit={submit} className="flex items-center gap-2 border-t border-slate-100 p-3">
