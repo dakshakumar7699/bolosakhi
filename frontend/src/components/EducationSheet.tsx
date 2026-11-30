@@ -51,23 +51,32 @@ export function EducationSheet({
             <button className="btn-ghost !px-2" onClick={() => setSelected(null)}>← {t.back}</button>
             <button className="btn-soft" onClick={() => speakTopic(topic)}>🔊 {t.listen}</button>
           </div>
-          <p className="text-lg">{topic.summary}</p>
-          <section>
-            <h3 className="mb-2 font-bold text-forest-800">{t.symptoms}</h3>
-            <BulletList items={topic.symptoms} />
-          </section>
-          <section className="rounded-2xl border border-red-200 bg-red-50 p-4">
-            <h3 className="mb-2 font-bold text-red-700">🚨 {t.warningSigns}</h3>
-            <BulletList items={topic.warning_signs} tone="red" />
-          </section>
-          <section>
-            <h3 className="mb-2 font-bold text-forest-800">{t.prevention}</h3>
-            <BulletList items={topic.prevention} tone="lavender" />
-          </section>
-          <section className="rounded-2xl bg-teal-50 p-4">
-            <h3 className="mb-1 font-bold text-forest-800">{t.whenToSeek}</h3>
-            <p>{topic.when_to_seek_care}</p>
-          </section>
+          {/* Sections with no content are hidden rather than shown as empty headings. */}
+          {topic.summary && <p className="text-lg">{topic.summary}</p>}
+          {topic.symptoms.length > 0 && (
+            <section>
+              <h3 className="mb-2 font-bold text-forest-800">{t.symptoms}</h3>
+              <BulletList items={topic.symptoms} />
+            </section>
+          )}
+          {topic.warning_signs.length > 0 && (
+            <section className="rounded-2xl border border-red-200 bg-red-50 p-4">
+              <h3 className="mb-2 font-bold text-red-700">🚨 {t.warningSigns}</h3>
+              <BulletList items={topic.warning_signs} tone="red" />
+            </section>
+          )}
+          {topic.prevention.length > 0 && (
+            <section>
+              <h3 className="mb-2 font-bold text-forest-800">{t.prevention}</h3>
+              <BulletList items={topic.prevention} tone="lavender" />
+            </section>
+          )}
+          {topic.when_to_seek_care && (
+            <section className="rounded-2xl bg-teal-50 p-4">
+              <h3 className="mb-1 font-bold text-forest-800">{t.whenToSeek}</h3>
+              <p>{topic.when_to_seek_care}</p>
+            </section>
+          )}
         </article>
       )}
     </Sheet>

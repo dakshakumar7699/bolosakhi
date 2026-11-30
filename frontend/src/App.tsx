@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api/client";
 import type { ChatMessage, Health, Lang, Language } from "./api/types";
+import { isLang } from "./api/validate";
 import { ChatPanel } from "./components/ChatPanel";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { EducationSheet } from "./components/EducationSheet";
 import { Header } from "./components/Header";
 import { PrescriptionSheet } from "./components/PrescriptionSheet";
@@ -19,12 +21,13 @@ type SheetName = "prescription" | "report" | "education" | "visit" | null;
 
 export default function App() {
   const sessionId = useSessionId();
-  const [lang, setLang] = usePersistentState<Lang>("bolosakhi.lang", "kn");
+  const [lang, setLang] = usePersistentState<Lang>("bolosakhi.lang", "kn", isLang);
   const t = STRINGS[lang];
   const speechCode = SPEECH_CODES[lang];
 
   const [languages, setLanguages] = useState<Language[]>([]);
   const [health, setHealth] = useState<Health | null>(null);
+  const [serverDown, setServerDown] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [sending, setSending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
@@ -40,8 +43,12 @@ export default function App() {
   }, [lang]);
 
   useEffect(() => {
+    // Each call is validated in the API client; on failure we keep the safe
+    // initial values ([] / null) and tell the user the server is unreachable.
     api.languages().then(setLanguages).catch(() => undefined);
-    api.health().then(setHealth).catch(() => undefined);
+    api.health()
+      .then((h) => { setHealth(h); setServerDown(false); })
+      .catch(() => setServerDown(true));
     api.history(sessionId).then(setMessages).catch(() => undefined);
   }, [sessionId]);
 
@@ -138,9 +145,17 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-white pb-10">
-      <Header t={t} lang={lang} languages={languages} onLang={changeLang} health={health} />
+      <ErrorBoundary message={t.sectionError} retryLabel={t.retry} resetKey={lang}>
+        <Header t={t} lang={lang} languages={languages} onLang={changeLang} health={health} />
+      </ErrorBoundary>
 
       <main className="mx-auto max-w-3xl space-y-6 px-4">
+        {serverDown && (
+          <p role="alert" className="relative z-10 -mt-10 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900 shadow-card">
+            ⚠️ {t.serverUnavailable}
+          </p>
+        )}
+        <ErrorBoundary message={t.sectionError} retryLabel={t.retry} resetKey={lang}>
         <VoiceAssistant
           t={t}
           state={voiceState}
@@ -149,6 +164,9 @@ export default function App() {
           onMic={onMic}
           onStopSpeaking={tts.stop}
         />
+        </ErrorBoundary>
+
+        <ErrorBoundary message={t.sectionError} retryLabel={t.retry} resetKey={lang}>
 
         <ChatPanel
           t={t}
@@ -162,6 +180,7 @@ export default function App() {
           listening={stt.listening}
           voiceSupported={stt.supported}
         />
+        </ErrorBoundary>
 
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-2" aria-label="features">
           {cards.map((c) => (
@@ -182,7 +201,9 @@ export default function App() {
           ))}
         </section>
 
-        <RemindersSection t={t} sessionId={sessionId} onDue={onReminderDue} />
+        <ErrorBoundary message={t.sectionError} retryLabel={t.retry} resetKey={lang}>
+          <RemindersSection t={t} sessionId={sessionId} onDue={onReminderDue} />
+        </ErrorBoundary>
 
         <footer className="space-y-3 rounded-3xl bg-forest-800 p-5 text-teal-50">
           <p className="flex flex-wrap items-center gap-3 text-lg font-bold">
@@ -203,10 +224,13 @@ export default function App() {
         </div>
       )}
 
-      <PrescriptionSheet open={sheet === "prescription"} onClose={() => setSheet(null)} t={t} lang={lang} onListen={speak} />
-      <ReportSheet open={sheet === "report"} onClose={() => setSheet(null)} t={t} lang={lang} onListen={speak} />
-      <EducationSheet open={sheet === "education"} onClose={() => setSheet(null)} t={t} lang={lang} onListen={speak} />
-      <VisitSheet open={sheet === "visit"} onClose={() => setSheet(null)} t={t} lang={lang} onAsk={(q) => void send(q)} />
+      {/* resetKey includes the open sheet, so closing and reopening a failed sheet retries it. */}
+      <ErrorBoundary message={t.sectionError} retryLabel={t.retry} resetKey={`${lang}-${sheet}`}>
+        <PrescriptionSheet open={sheet === "prescription"} onClose={() => setSheet(null)} t={t} lang={lang} onListen={speak} />
+        <ReportSheet open={sheet === "report"} onClose={() => setSheet(null)} t={t} lang={lang} onListen={speak} />
+        <EducationSheet open={sheet === "education"} onClose={() => setSheet(null)} t={t} lang={lang} onListen={speak} />
+        <VisitSheet open={sheet === "visit"} onClose={() => setSheet(null)} t={t} lang={lang} onAsk={(q) => void send(q)} />
+      </ErrorBoundary>
     </div>
   );
 }

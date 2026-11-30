@@ -63,13 +63,15 @@ export function PrescriptionSheet({
               </div>
             )}
 
-            <div className="rounded-2xl bg-teal-50/60 p-4">
-              <div className="mb-2 flex items-center justify-between">
-                <h3 className="font-bold text-forest-800">{t.explanation}</h3>
-                <button className="text-sm font-semibold text-teal-700" onClick={() => onListen(result.explanation)}>🔊 {t.listen}</button>
+            {result.explanation.trim() && (
+              <div className="rounded-2xl bg-teal-50/60 p-4">
+                <div className="mb-2 flex items-center justify-between">
+                  <h3 className="font-bold text-forest-800">{t.explanation}</h3>
+                  <button className="text-sm font-semibold text-teal-700" onClick={() => onListen(result.explanation)}>🔊 {t.listen}</button>
+                </div>
+                <RichText text={result.explanation} />
               </div>
-              <RichText text={result.explanation} />
-            </div>
+            )}
 
             {result.findings.length > 0 && (
               <div>

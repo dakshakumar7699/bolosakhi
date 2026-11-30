@@ -87,6 +87,8 @@ const en = {
   liveMode: "Live AI",
   errorPrefix: "Something went wrong:",
   retry: "Try again",
+  sectionError: "This part of BoloSakhi couldn't load.",
+  serverUnavailable: "BoloSakhi can't reach its server right now, so answers and saved items may not load. Please try again in a minute.",
 };
 
 type Strings = typeof en;
@@ -178,6 +180,8 @@ const kn: Strings = {
   liveMode: "ಲೈವ್ AI",
   errorPrefix: "ಏನೋ ತಪ್ಪಾಗಿದೆ:",
   retry: "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+  sectionError: "ಬೋಲೋಸಖಿಯ ಈ ಭಾಗವನ್ನು ತೆರೆಯಲು ಆಗಲಿಲ್ಲ.",
+  serverUnavailable: "ಬೋಲೋಸಖಿಗೆ ಈಗ ಸರ್ವರ್ ಸಂಪರ್ಕ ಸಿಗುತ್ತಿಲ್ಲ, ಹಾಗಾಗಿ ಉತ್ತರಗಳು ಮತ್ತು ಉಳಿಸಿದ ಮಾಹಿತಿ ತೆರೆಯದಿರಬಹುದು. ಒಂದು ನಿಮಿಷದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
 };
 
 const hi: Strings = {
@@ -267,6 +271,8 @@ const hi: Strings = {
   liveMode: "लाइव AI",
   errorPrefix: "कुछ गड़बड़ हुई:",
   retry: "फिर कोशिश करें",
+  sectionError: "बोलोसखी का यह हिस्सा खुल नहीं पाया।",
+  serverUnavailable: "बोलोसखी अभी अपने सर्वर से नहीं जुड़ पा रही, इसलिए जवाब और सेव की गई जानकारी शायद न खुले। एक मिनट बाद फिर कोशिश करें।",
 };
 
 export const STRINGS: Record<Lang, Strings> = { en, kn, hi };

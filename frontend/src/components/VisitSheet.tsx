@@ -28,6 +28,7 @@ export function VisitSheet({
       {!nav && !error && <Spinner label="…" />}
       {nav && (
         <div className="space-y-6">
+          {nav.appointment_prep.length > 0 && (
           <section>
             <h3 className="mb-3 text-lg font-bold text-forest-800">📋 {t.prepTitle}</h3>
             <ul className="space-y-2">
@@ -46,6 +47,8 @@ export function VisitSheet({
               ))}
             </ul>
           </section>
+          )}
+          {nav.doctor_questions.length > 0 && (
           <section>
             <h3 className="mb-3 text-lg font-bold text-forest-800">❓ {t.questionsTitle}</h3>
             <ul className="space-y-2">
@@ -59,6 +62,7 @@ export function VisitSheet({
               ))}
             </ul>
           </section>
+          )}
         </div>
       )}
     </Sheet>

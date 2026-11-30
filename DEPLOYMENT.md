@@ -39,6 +39,8 @@ The backend **must use Render's Docker runtime**. Tesseract OCR (with the Kannad
    | `VITE_API_BASE` | your Render URL, e.g. `https://bolosakhi-api.onrender.com` (no trailing slash needed) |
 
    Vite embeds this into the JavaScript **at build time**, so redeploy after changing it. It is public by design, so never put secrets in `VITE_*` variables.
+
+   **If it's missing, the Vercel build fails on purpose** with "VITE_API_BASE is not set". Without it the site would call `/api` on Vercel itself, get HTML pages back, and be unable to work. Adding the variable *after* a build has no effect until you redeploy.
 4. Deploy, then set `CORS_ORIGINS` on Render to the final Vercel URL if you haven't already. Render redeploys automatically.
 
 ### 3. Turn on live AI (optional)

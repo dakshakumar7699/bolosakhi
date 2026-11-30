@@ -57,7 +57,8 @@ export function Spinner({ label }: { label: string }) {
   );
 }
 
-export function BulletList({ items, tone = "teal" }: { items: string[]; tone?: "teal" | "red" | "lavender" }) {
+export function BulletList({ items, tone = "teal" }: { items: string[] | null | undefined; tone?: "teal" | "red" | "lavender" }) {
+  if (!items?.length) return null;
   const dot = { teal: "bg-teal-500", red: "bg-red-500", lavender: "bg-lavender-500" }[tone];
   return (
     <ul className="space-y-2">
@@ -105,8 +106,8 @@ export function FileDrop({
 }
 
 /** Renders AI text: keeps line breaks and turns "•" / "-" lines into bullets. */
-export function RichText({ text }: { text: string }) {
-  const blocks = text.split(/\n{2,}/);
+export function RichText({ text }: { text: string | null | undefined }) {
+  const blocks = (text ?? "").split(/\n{2,}/).filter((b) => b.trim());
   return (
     <div className="space-y-3">
       {blocks.map((b, i) => {
