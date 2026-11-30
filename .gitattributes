@@ -1,0 +1,4 @@
+# Keep LF line endings so Dockerfiles, nginx.conf and scripts work inside Linux containers.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
